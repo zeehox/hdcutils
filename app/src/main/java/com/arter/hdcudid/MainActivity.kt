@@ -35,6 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -56,6 +57,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +106,7 @@ private fun AppRoot(vm: MainViewModel, mine: MineViewModel, update: UpdateViewMo
         vm.logout()
         mine.onAccountChanged()
     }
+    LoginPrompt(loggedIn = vm.loggedIn, show = !updateState.prompt, onAccountChanged)
     Scaffold(
         topBar = { TopAppBar(title = { Text(if (tab == 0) "鸿蒙HDC助手" else "我的") }) },
         bottomBar = {
@@ -129,6 +132,32 @@ private fun AppRoot(vm: MainViewModel, mine: MineViewModel, update: UpdateViewMo
             MineScreen(mineState, mine, updateState, update, onAccountChanged, onLogout, Modifier.padding(inner))
         }
     }
+}
+
+/** Asks for the Huawei login once per launch when logged out; signing needs it and users tend to forget the Mine tab. */
+@Composable
+private fun LoginPrompt(loggedIn: Boolean, show: Boolean, onAccountChanged: () -> Unit) {
+    val ctx = LocalContext.current
+    var pending by rememberSaveable { mutableStateOf(!loggedIn) }
+    val login = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onAccountChanged() }
+    if (!pending || !show) return
+    AlertDialog(
+        onDismissRequest = { pending = false },
+        title = { Text("登录华为账号") },
+        text = {
+            Text(
+                "签名并安装 .hap 需要用你的华为开发者账号自动申请调试证书和 Profile，建议现在登录。" +
+                    "只获取 UDID 或安装已签名的包可以不登录，之后也能在「我的」页登录。",
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                pending = false
+                login.launch(Intent(ctx, LoginActivity::class.java))
+            }) { Text("登录") }
+        },
+        dismissButton = { TextButton(onClick = { pending = false }) { Text("暂不登录") } },
+    )
 }
 
 @Composable
@@ -287,21 +316,17 @@ private fun ReleaseCard(state: UiState, vm: MainViewModel, onAccountChanged: () 
             vm.downloadRelease(url, res.data?.getStringExtra(DownloadActivity.EXTRA_UA), thenInstall = true)
         }
     }
-    // After a Huawei login: either go on to download, or sign the package already downloaded.
-    var afterLogin by rememberSaveable { mutableStateOf("") }
+    // Downloading needs no Huawei login; signing the downloaded package does, so log in on demand, then install.
     val login = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         onAccountChanged()
-        if (res.resultCode == Activity.RESULT_OK) {
-            when (afterLogin) {
-                "download" -> download.launch(Intent(ctx, DownloadActivity::class.java))
-                "backup" -> r.latest?.let { vm.downloadRelease(it.backupUrl, null, thenInstall = true) }
-                else -> vm.installDownloaded()
-            }
-        }
+        if (res.resultCode == Activity.RESULT_OK) vm.installDownloaded()
     }
-    fun withLogin(next: String, action: () -> Unit) {
-        if (vm.loggedIn) action() else {
-            afterLogin = next
+    fun withLogin(action: () -> Unit) {
+        if (vm.loggedIn) action() else login.launch(Intent(ctx, LoginActivity::class.java))
+    }
+    LaunchedEffect(state.needLogin) {
+        if (state.needLogin) {
+            vm.loginRequested()
             login.launch(Intent(ctx, LoginActivity::class.java))
         }
     }
@@ -348,32 +373,32 @@ private fun ReleaseCard(state: UiState, vm: MainViewModel, onAccountChanged: () 
             }
             if (r.upToDate) {
                 Button(
-                    onClick = { withLogin("install") { vm.installDownloaded() } },
+                    onClick = { withLogin { vm.installDownloaded() } },
                     enabled = !state.running,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("签名并安装 ${r.localVersion}") }
                 OutlinedButton(
-                    onClick = { withLogin("download") { download.launch(Intent(ctx, DownloadActivity::class.java)) } },
+                    onClick = { download.launch(Intent(ctx, DownloadActivity::class.java)) },
                     enabled = !state.running,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("重新下载") }
             } else {
                 Button(
-                    onClick = { withLogin("download") { download.launch(Intent(ctx, DownloadActivity::class.java)) } },
+                    onClick = { download.launch(Intent(ctx, DownloadActivity::class.java)) },
                     enabled = !state.running,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(if (r.localVersion == null) "下载并安装" else "下载新版并安装") }
             }
             if (latest != null && !r.upToDate) {
                 OutlinedButton(
-                    onClick = { withLogin("backup") { vm.downloadRelease(latest.backupUrl, null, thenInstall = true) } },
+                    onClick = { vm.downloadRelease(latest.backupUrl, null, thenInstall = true) },
                     enabled = !state.running,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("备用链路下载并安装（GitHub，免登录）") }
             }
             Text(
-                "下载时会打开 HAP 资源站，登录后点网页上的「下载」（有选项时选「原生下载」），安装包在本 App 内下载，" +
-                    "完成后自动签名并安装到上面的鸿蒙手机。资源站打不开或下载失败时用备用链路。",
+                "下载时会打开 HAP 资源站，登录资源站后点网页上的「下载」（有选项时选「原生下载」），安装包在本 App 内下载。" +
+                    "下载完成后用华为开发者账号签名（未登录会提示登录），再安装到上面的鸿蒙手机。资源站打不开或下载失败时用备用链路。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
             )

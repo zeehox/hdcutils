@@ -1,8 +1,8 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4.0",
-  "url": "harmony-hdc-helper-1.4.0.apk",
-  "sha256": "e31990d2f5186826e207136be4a3d1f25be517c9c6b15f05f0b25067d3adaf06",
-  "size": 8808785,
-  "note": "新增版本检查：启动时自动检查新版本，可在 App 内下载并安装更新"
+  "versionCode": 6,
+  "versionName": "1.4.1",
+  "url": "harmony-hdc-helper-1.4.1.apk",
+  "sha256": "b761fe53a9ffc83cbd07bc61b3bda6e81478f83372e297f330e22a41864658a7",
+  "size": 8810865,
+  "note": "下载 ZeehoX 时先打开资源站，签名前才需要登录华为账号；打开 App 时提示登录华为账号"
 }

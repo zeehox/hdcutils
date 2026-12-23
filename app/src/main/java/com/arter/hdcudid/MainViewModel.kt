@@ -43,6 +43,8 @@ data class UiState(
     val deviceName: String? = null,
     val account: String? = null,
     val notDeveloper: Boolean = false,
+    /** A download finished and wants to be signed, but no Huawei account is logged in yet. */
+    val needLogin: Boolean = false,
     val release: ReleaseState = ReleaseState(),
     val logs: List<String> = emptyList(),
 ) {
@@ -113,9 +115,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             log("已下载 ${file.name} (${file.length() / 1048576} MB)")
             updateRelease { it.copy(localVersion = version) }
             _state.update { it.copy(step = Step.Done, message = "已下载 ${HapReleaseSource.APP_NAME} $version") }
-            if (thenInstall) installDownloaded()
+            if (!thenInstall) return@launch
+            if (api.loggedIn) {
+                installDownloaded()
+            } else {
+                _state.update { it.copy(needLogin = true, message = "已下载 ${HapReleaseSource.APP_NAME} $version，登录华为开发者账号后自动签名并安装") }
+            }
         }
     }
+
+    fun loginRequested() = _state.update { it.copy(needLogin = false) }
 
     /** Signs (with the logged-in account) and installs the downloaded package. */
     fun installDownloaded() {
