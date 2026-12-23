@@ -2,7 +2,7 @@
 
 装在 Android 手机上的 hdc 工具：通过无线调试连接 HarmonyOS 手机，查 UDID、给 `.hap` / `.hsp` 做调试签名并安装，不需要电脑。
 
-下载与使用说明：<https://zeehox.github.io/hdcutils/>
+下载与完整教程（安卓手机获取鸿蒙 UDID、签名安装、常见问题）：<https://zeehox.github.io/hdcutils/>
 
 ## 功能
 

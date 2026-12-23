@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>鸿蒙HDC助手 · 下载与使用</title>
+<title>鸿蒙HDC助手 · 用安卓手机获取鸿蒙 UDID、签名安装 HAP</title>
+<meta name="description" content="鸿蒙HDC助手：在安卓手机上通过无线调试连接鸿蒙手机，获取 UDID，用自己的华为开发者账号给 .hap 签名并安装，不需要电脑。" />
 <style>
   :root {
     --bg: #0b0d12;
@@ -13,17 +14,20 @@
     --text: #e8edf6;
     --muted: #8a93a6;
     --accent: #2b74ff;
+    --warn: #f0b429;
     --code: #0e1219;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
   body {
     background: radial-gradient(1200px 600px at 50% -10%, #16233f 0%, var(--bg) 60%) fixed;
     color: var(--text);
-    font: 15px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", Segoe UI, Roboto, sans-serif;
+    font: 15px/1.75 -apple-system, "PingFang SC", "Microsoft YaHei", Segoe UI, Roboto, sans-serif;
     padding: 28px 16px 72px;
   }
   .wrap { max-width: 860px; margin: 0 auto; }
+  a { color: var(--accent); text-decoration: none; }
   header h1 { font-size: 24px; margin: 0 0 8px; letter-spacing: .3px; }
   header .sub { color: var(--muted); margin: 0 0 4px; }
   header .en { color: var(--muted); font-size: 13px; }
@@ -40,78 +44,218 @@
     background: var(--accent); color: #fff; text-decoration: none;
     padding: 11px 20px; border-radius: 10px; font-weight: 600; font-size: 15px;
   }
-  h2 { font-size: 18px; margin: 34px 0 10px; }
+  h2 { font-size: 19px; margin: 40px 0 10px; padding-top: 6px; }
+  h2 .n {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; margin-right: 8px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-size: 14px; vertical-align: 2px;
+  }
+  h3 { font-size: 15px; margin: 18px 0 4px; color: var(--accent); }
   p, li { color: #d4dae6; }
   .muted { color: var(--muted); }
   ol, ul { padding-left: 22px; }
+  li { margin: 4px 0; }
   code {
     background: var(--code); border: 1px solid var(--line); border-radius: 6px;
     padding: 1px 6px; font-size: 13px; font-family: "SFMono-Regular", Menlo, Consolas, monospace;
   }
   .card {
     background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-    padding: 2px 18px 14px; margin-top: 12px;
+    padding: 4px 18px 14px; margin-top: 12px;
   }
   .note {
     margin: 14px 0; padding: 12px 14px; font-size: 13px; color: var(--muted);
     background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
   }
-  footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: center; }
-  footer a { color: var(--accent); text-decoration: none; }
+  .tip {
+    margin: 14px 0; padding: 12px 14px; font-size: 14px;
+    background: rgba(240, 180, 41, .08); border: 1px solid rgba(240, 180, 41, .35); border-radius: 12px;
+  }
+  .tip b { color: var(--warn); }
+  .toc { columns: 2; column-gap: 24px; margin: 0; padding-left: 20px; }
+  @media (max-width: 560px) { .toc { columns: 1; } }
+  .shots { display: flex; gap: 12px; overflow-x: auto; padding: 6px 0 4px; }
+  .shots figure { margin: 0; flex: 0 0 auto; text-align: center; }
+  .shots img {
+    width: 220px; border-radius: 14px; border: 1px solid var(--line); display: block;
+  }
+  .shots figcaption { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 10px 0; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 12px; text-align: center; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>鸿蒙HDC助手 · 下载与使用</h1>
-    <p class="sub">装在 <strong>Android 手机</strong>上的 hdc 工具：通过无线调试连接鸿蒙手机，查 UDID、给 .hap 签名并安装，不需要电脑。</p>
-    <p class="en">An Android app bundling hdc and hap-sign-tool: read the UDID of a HarmonyOS phone over wireless debugging, debug-sign and install .hap packages without a PC.</p>
+    <h1>鸿蒙HDC助手</h1>
+    <p class="sub">用一台 <strong>安卓手机</strong>，通过无线调试连接 <strong>鸿蒙手机</strong>：获取 UDID、给 .hap 签名并安装到鸿蒙手机。全程不需要电脑。</p>
+    <p class="en">Use an Android phone to read a HarmonyOS phone's UDID over wireless debugging, debug-sign .hap packages with your own Huawei developer account and install them — no PC needed.</p>
   </header>
 
   <div class="download">
     <div class="ver">
       <b>鸿蒙HDC助手 v1.4.0</b>
-      <span>Android 7.0+ · arm64 / armv7 · 约 8.4 MB</span>
+      <span>安卓 7.0 及以上 · 约 8.4 MB · 装在安卓手机上</span>
     </div>
     <a class="btn" href="./harmony-hdc-helper-1.4.0.apk" download>下载 APK</a>
   </div>
   <p class="note">文件：<code>harmony-hdc-helper-1.4.0.apk</code><br />
     SHA-256：<code style="word-break:break-all">e31990d2f5186826e207136be4a3d1f25be517c9c6b15f05f0b25067d3adaf06</code><br />
-    鸿蒙 NEXT 不能装 APK，请装在另一台 Android 手机（或还能装 APK 的旧华为、荣耀手机）上。</p>
+    1.4.0 起 App 会自动检查新版本，可在 App 内一键下载更新。</p>
 
-  <h2>能做什么</h2>
+  <div class="tip"><b>先搞清楚两台手机：</b>本 App 装在<strong>安卓手机</strong>上（任意品牌，或还能装 APK 的旧华为、荣耀手机）。要查 UDID、要装应用的是另一台<strong>鸿蒙手机</strong>（HarmonyOS NEXT / 5.0 及以上，不能装 APK）。两台手机通过同一个 WiFi 无线连接，不需要数据线。</div>
+
+  <h2>目录</h2>
+  <ol class="toc">
+    <li><a href="#prepare">准备工作</a></li>
+    <li><a href="#install-app">在安卓手机上安装本 App</a></li>
+    <li><a href="#debug">鸿蒙手机打开无线调试</a></li>
+    <li><a href="#udid">获取鸿蒙手机的 UDID</a></li>
+    <li><a href="#sign">签名并安装 .hap</a></li>
+    <li><a href="#zeehox">一键安装 ZeehoX</a></li>
+    <li><a href="#mine">管理证书、Profile 和设备</a></li>
+    <li><a href="#faq">常见问题</a></li>
+  </ol>
+
+  <h2 id="prepare"><span class="n">1</span>准备工作</h2>
   <div class="card">
+    <table>
+      <tr><th style="width:30%">需要</th><th>说明</th></tr>
+      <tr><td>一台安卓手机</td><td>安卓 7.0 及以上。用来运行本 App。</td></tr>
+      <tr><td>一台鸿蒙手机</td><td>HarmonyOS NEXT（5.0 及以上）。要查 UDID 或安装应用的那台。</td></tr>
+      <tr><td>同一个网络</td><td>两台手机连同一个 WiFi；或者让安卓手机开热点，鸿蒙手机连上去（最稳）。</td></tr>
+      <tr><td>华为账号（仅签名安装需要）</td><td>只查 UDID 不需要登录。要签名安装 .hap，需要一个<strong>已完成实名认证的华为开发者账号</strong>（个人开发者免费），见 <a href="#sign">第 5 步</a>。</td></tr>
+    </table>
+  </div>
+
+  <h2 id="install-app"><span class="n">2</span>在安卓手机上安装本 App</h2>
+  <ol>
+    <li>用<strong>安卓手机</strong>打开本页，点上方「下载 APK」。</li>
+    <li>下载完成后点开安装。系统提示「禁止安装未知应用」时，按提示允许浏览器（或文件管理器）安装应用，再返回继续安装。</li>
+    <li>安装后桌面出现「鸿蒙HDC助手」。</li>
+  </ol>
+  <p class="muted">华为、荣耀旧机型若提示「纯净模式」拦截，在 设置 → 系统和更新 → 纯净模式 中临时关闭或选择「仅本次安装」。</p>
+
+  <h2 id="debug"><span class="n">3</span>鸿蒙手机打开无线调试</h2>
+  <p>以下都在<strong>鸿蒙手机</strong>上操作。前两步只需做一次。</p>
+  <ol>
+    <li><strong>打开开发者模式</strong>：设置 → 关于本机，连续点击「软件版本」7 次，输入锁屏密码，提示「您正处于开发者模式」即可。</li>
+    <li><strong>打开无线调试</strong>：设置 → 系统 → 开发者选项，打开「无线调试」开关。如果同时有「USB 调试」，也一并打开。</li>
+    <li><strong>记下 IP 和端口</strong>：点进「无线调试」，页面会显示「IP 地址和端口」，例如 <code>192.168.1.23:12345</code>。冒号前是 IP，冒号后是端口。</li>
+  </ol>
+  <div class="tip"><b>注意：</b>无线调试的端口每次重新打开都可能变化，每次使用前以鸿蒙手机当前页面显示的为准。鸿蒙手机锁屏或断开 WiFi 一段时间后，无线调试可能自动关闭，需要重新打开。</div>
+
+  <h2 id="udid"><span class="n">4</span>获取鸿蒙手机的 UDID</h2>
+  <div class="shots">
+    <figure><img src="img/home.webp" alt="首页：填写 IP 和端口" loading="lazy" /><figcaption>首页：填 IP 和端口，点「获取 UDID」</figcaption></figure>
+  </div>
+  <ol>
+    <li>在<strong>安卓手机</strong>上打开「鸿蒙HDC助手」，在首页填入上一步记下的 <strong>IP 地址</strong> 和 <strong>端口</strong>（分开填，不要带冒号）。</li>
+    <li>点「获取 UDID」。App 会显示「正在连接 …」。</li>
+    <li>首次连接时，<strong>鸿蒙手机</strong>会弹出「是否允许调试」的授权框，点「允许」（可勾选「始终允许」）。</li>
+    <li>几秒后 App 显示 UDID（一长串 64 位字母数字）和设备名称。点「复制」或「分享」即可发给别人。</li>
+  </ol>
+  <h3>UDID 有什么用</h3>
+  <ul>
+    <li><strong>让开发者给你装测试版</strong>：把 UDID 发给开发者，开发者把它加到 AppGallery Connect 的调试设备列表里，再给你一个已签名的 .hap。</li>
+    <li><strong>自己登记设备</strong>：在 <a href="https://developer.huawei.com/consumer/cn/service/josp/agc/index.html" target="_blank" rel="noopener">AppGallery Connect</a> → 用户与访问 → 设备管理 → 添加设备，粘贴 UDID。</li>
+    <li>用本 App 的「签名并安装」时<strong>不需要</strong>手动登记，App 会自动把这台鸿蒙手机登记到你的开发者账号。</li>
+  </ul>
+
+  <h2 id="sign"><span class="n">5</span>签名并安装 .hap</h2>
+  <div class="shots">
+    <figure><img src="img/manual.webp" alt="手动选择安装包" loading="lazy" /><figcaption>首页下方「手动选择安装包」</figcaption></figure>
+  </div>
+  <p>鸿蒙系统只允许安装<strong>签过名</strong>的应用，而且调试签名只对 Profile 里登记过的设备有效。本 App 用<strong>你自己的华为开发者账号</strong>自动完成这些步骤：申请调试证书 → 登记这台鸿蒙手机 → 生成调试 Profile → 签名 → 安装。</p>
+
+  <h3>第一次使用：注册华为开发者（免费）</h3>
+  <ol>
+    <li>打开 <a href="https://developer.huawei.com/consumer/cn/console" target="_blank" rel="noopener">华为开发者联盟</a>，用你的华为账号登录。</li>
+    <li>按提示选择「个人开发者」，完成实名认证（身份证 + 人脸或银行卡），一般几分钟内通过。</li>
+    <li>没注册时 App 签名会提示「该华为账号还不是开发者，或尚未完成实名认证」，并显示注册入口。</li>
+  </ol>
+
+  <h3>签名并安装</h3>
+  <ol>
+    <li>先把要安装的 <code>.hap</code>（以及同一应用的 <code>.hsp</code>）放到安卓手机里，例如下载到「下载」目录。</li>
+    <li>在首页填好鸿蒙手机的 IP 和端口（同第 4 步）。</li>
+    <li>在「手动选择安装包」卡片点「选择安装包，签名并安装」。第一次会打开华为账号登录页，登录后自动回到 App。</li>
+    <li>在文件选择器里选中安装包。同一应用的多个 .hap / .hsp 可以一起选。</li>
+    <li>App 依次显示「正在申请调试证书」「正在登记调试设备」「正在生成调试 Profile」「正在签名」「正在安装」，最后提示「安装成功」。</li>
+  </ol>
+
+  <h3>两个按钮的区别</h3>
+  <table>
+    <tr><th style="width:38%">按钮</th><th>什么时候用</th></tr>
+    <tr><td>选择安装包，签名并安装</td><td>手上是<strong>未签名</strong>的包（文件名常带 <code>unsigned</code>），或别人签的包装不上。需要登录华为开发者账号。</td></tr>
+    <tr><td>直接安装（已签名的包）</td><td>开发者已经用包含你这台手机 UDID 的 Profile 签好名的包。不需要登录，不会重新签名。<strong>未签名的包用这个按钮一定装不上。</strong></td></tr>
+  </table>
+  <p class="muted">调试证书和 Profile 只保存在安卓手机本机，7 天内给同一应用、同一台鸿蒙手机签名会直接复用，不会重复申请。</p>
+
+  <h2 id="zeehox"><span class="n">6</span>一键安装 ZeehoX</h2>
+  <div class="shots">
+    <figure><img src="img/zeehox.webp" alt="ZeehoX 安装包卡片" loading="lazy" /><figcaption>首页「ZeehoX 安装包」卡片</figcaption></figure>
+  </div>
+  <p>首页的「ZeehoX 安装包」卡片会显示 ZeehoX 的最新版本和更新内容：</p>
+  <ul>
+    <li><strong>下载并安装</strong>：打开 HAP 资源站，登录后点网页上的「下载」（有选项时选「原生下载」），App 内下载完成后自动签名并安装。</li>
+    <li><strong>备用链路下载并安装（GitHub）</strong>：资源站打不开或下载失败时使用，不需要登录资源站。</li>
+    <li>已下载过的版本可直接「签名并安装」，不用重新下载。签名同样需要你的华为开发者账号。</li>
+  </ul>
+
+  <h2 id="mine"><span class="n">7</span>管理证书、Profile 和设备</h2>
+  <div class="shots">
+    <figure><img src="img/mine.webp" alt="我的页面" loading="lazy" /><figcaption>「我的」页：账号、关于与检查更新</figcaption></figure>
+  </div>
+  <p>底部「我的」页登录后可以查看你开发者账号下的：</p>
+  <ul>
+    <li><strong>调试证书</strong>：每个账号最多 3 个。名称以 <code>hdcudid_</code> 开头的是本 App 申请的。满了签名会失败，可在这里删掉不用的。</li>
+    <li><strong>Profile</strong>：调试 Profile 有数量上限，不用的可以删，删除不影响已装好的应用。</li>
+    <li><strong>调试设备</strong>：每个账号每年最多登记 100 台。删除设备需要到 AppGallery Connect「设备管理」。</li>
+  </ul>
+  <p>「关于」里可以查看当前版本、手动检查更新。</p>
+
+  <h2 id="faq"><span class="n">8</span>常见问题</h2>
+  <div class="card">
+    <h3>一直「正在连接」，提示连不上</h3>
     <ul>
-      <li><strong>获取 UDID</strong>：读取鸿蒙手机的 UDID，可复制或分享，用于在 AppGallery Connect「设备管理」中登记设备。</li>
-      <li><strong>签名并安装</strong>：登录你自己的华为开发者账号，自动申请调试证书和 Profile，给选中的 .hap / .hsp 签名后装到鸿蒙手机。同一应用的多个包可以一起选。</li>
-      <li><strong>直接安装</strong>：已经签好名的包不登录、不重新签名，直接 <code>hdc install</code>。</li>
+      <li>确认两台手机在<strong>同一个 WiFi</strong>。公司、酒店、商场的 WiFi 常开启「设备隔离」，手机之间互相访问不到，改用<strong>安卓手机开热点、鸿蒙手机连热点</strong>。</li>
+      <li>确认鸿蒙手机「无线调试」开着，IP 和端口按当前页面重新填写（端口会变）。</li>
+      <li>关掉「无线调试」再打开一次，用新的端口重试。</li>
     </ul>
+    <h3>鸿蒙手机没有弹出授权框 / 提示等待授权超时</h3>
+    <ul>
+      <li>保持鸿蒙手机亮屏解锁；授权框可能藏在通知栏里。</li>
+      <li>在开发者选项里点「撤销 USB 调试授权」，再重新连接一次。</li>
+    </ul>
+    <h3>安装失败：安装包没有签名（错误码 9568320）</h3>
+    <p>选了未签名的包却用了「直接安装」。改用「选择安装包，签名并安装」。</p>
+    <h3>安装失败：签名校验失败（错误码 9568322）</h3>
+    <p>这台鸿蒙手机的 UDID 不在签名用的 Profile 里。用别人签好的包时，把 UDID 发给对方重新签；或者用「签名并安装」让 App 用你的账号重新签。</p>
+    <h3>与已安装的应用签名不一致 / 手机上已有更高版本</h3>
+    <p>先在鸿蒙手机上卸载旧版本，再安装。换了另一套签名（比如从别人签的包换成自己签的）都需要先卸载。</p>
+    <h3>调试证书或 Profile 数量已达上限</h3>
+    <p>到「我的」页删掉不用的调试证书 / Profile，再重试。</p>
+    <h3>华为账号登录已失效</h3>
+    <p>到「我的」页退出后重新登录。</p>
+    <h3>还是不行</h3>
+    <p>首页最下方「运行日志」点「展开」→「复制」，连同问题描述发邮件给开发者。</p>
   </div>
 
-  <h2>使用步骤</h2>
-  <div class="card">
-    <ol>
-      <li>两台手机连同一个 WiFi，或让其中一台开热点、另一台连上。</li>
-      <li>鸿蒙手机：设置 → 关于本机，连续点击「软件版本」7 次，打开开发者模式。</li>
-      <li>鸿蒙手机：设置 → 系统 → 开发者选项，打开「无线调试」，记下显示的 IP 地址和端口。</li>
-      <li>Android 手机：打开「鸿蒙HDC助手」，填入 IP 和端口，点「获取 UDID」或选择安装包。</li>
-      <li>鸿蒙手机弹出调试授权框时点「允许」。</li>
-    </ol>
-  </div>
-
-  <h2>注意事项</h2>
+  <h2>隐私说明</h2>
   <div class="card">
     <ul>
-      <li>鸿蒙系统会校验签名，<strong>未签名的包不能直接安装</strong>，请走「签名并安装」。</li>
-      <li>签名用的是你自己的开发者账号，生成的调试签名只能装在已登记 UDID 的设备上。账号需要先在华为开发者联盟完成实名认证。</li>
-      <li>换了另一套签名时，先卸载旧版本再安装。</li>
-      <li>无线调试的端口每次重新打开都可能变化，以鸿蒙手机当前页面显示为准。</li>
-      <li>华为账号登录凭据只保存在 Android 手机本机，不会上传到第三方服务器。</li>
+      <li>获取 UDID 与直接安装只在局域网内与你的鸿蒙手机通信。</li>
+      <li>签名和管理证书时，会用你登录的华为账号访问华为开发者服务（developer.huawei.com）。</li>
+      <li>华为账号凭据、调试证书私钥都只保存在安卓手机本机，不会上传到其他服务器。</li>
+      <li>检查更新只会读取本站的 <code>latest.json</code>。</li>
     </ul>
   </div>
 
   <h2>源码</h2>
-  <p>源码与构建说明：<a style="color:var(--accent)" href="https://github.com/zeehox/hdcutils">github.com/zeehox/hdcutils</a>。内置的 hdc 与 hap-sign-tool 编译自 OpenHarmony 开源代码。</p>
+  <p>源码与构建说明：<a href="https://github.com/zeehox/hdcutils">github.com/zeehox/hdcutils</a>。内置的 hdc 与 hap-sign-tool 编译自 OpenHarmony 开源代码。</p>
 
   <footer>
     个人开发者 arter · <a href="mailto:arterforyou1206@gmail.com">arterforyou1206@gmail.com</a>
