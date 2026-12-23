@@ -1,0 +1,8 @@
+{
+  "versionCode": 5,
+  "versionName": "1.4.0",
+  "url": "harmony-hdc-helper-1.4.0.apk",
+  "sha256": "e31990d2f5186826e207136be4a3d1f25be517c9c6b15f05f0b25067d3adaf06",
+  "size": 8808785,
+  "note": "新增版本检查：启动时自动检查新版本，可在 App 内下载并安装更新"
+}

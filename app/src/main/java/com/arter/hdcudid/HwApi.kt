@@ -143,8 +143,11 @@ class HwApi(context: Context) {
         return all
     }
 
-    /** Creates a debug profile, downloads it to [dest], then removes the cloud copy to save quota. */
-    fun createProfile(team: String, certId: String, deviceId: String, bundle: String, dest: File) {
+    /**
+     * Creates a debug profile, downloads it to [dest], then removes the cloud copy to save quota.
+     * [acls] are restricted permissions the package declares; without them in the profile the install is refused.
+     */
+    fun createProfile(team: String, certId: String, deviceId: String, bundle: String, acls: List<String>, dest: File) {
         val r = request(
             "POST", "/api/cps/provision-manage/v1/ide/test/provision/add", team,
             JSONObject()
@@ -152,7 +155,7 @@ class HwApi(context: Context) {
                 .put("packageName", bundle)
                 .put("deviceList", JSONArray().put(deviceId))
                 .put("provisionName", bundle)
-                .put("aclPermissionList", JSONArray()),
+                .put("aclPermissionList", JSONArray(acls)),
         )
         if (code(r) == ERR_PROVISION_EXCEED_LIMIT || code(r) == ERR_PROVISION_EXCEED_LIMIT_2) {
             throw ApiError(code(r), "调试 Profile 数量已达上限，请到 AppGallery Connect 删除不用的 Profile")

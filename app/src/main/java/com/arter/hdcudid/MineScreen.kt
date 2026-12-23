@@ -47,7 +47,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun MineScreen(state: MineState, vm: MineViewModel, onAccountChanged: () -> Unit, onLogout: () -> Unit, modifier: Modifier) {
+fun MineScreen(
+    state: MineState,
+    vm: MineViewModel,
+    updateState: UpdateState,
+    update: UpdateViewModel,
+    onAccountChanged: () -> Unit,
+    onLogout: () -> Unit,
+    modifier: Modifier,
+) {
     val ctx = LocalContext.current
     val login = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onAccountChanged() }
     var pending by remember { mutableStateOf<CloudItem?>(null) }
@@ -88,7 +96,7 @@ fun MineScreen(state: MineState, vm: MineViewModel, onAccountChanged: () -> Unit
                 onDelete = null,
             )
         }
-        AboutCard()
+        AboutCard(updateState, update)
     }
 
     pending?.let { item ->
@@ -209,11 +217,11 @@ private fun CloudSection(title: String, items: List<CloudItem>, hint: String, on
 }
 
 @Composable
-private fun AboutCard() {
+private fun AboutCard(updateState: UpdateState, update: UpdateViewModel) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("关于", style = MaterialTheme.typography.titleMedium)
-            Text("鸿蒙HDC助手 v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
+            UpdateSection(updateState, update)
             Text("开发者：arter", style = MaterialTheme.typography.bodyMedium)
             Text("邮箱：arterforyou1206@gmail.com", style = MaterialTheme.typography.bodyMedium)
             Text(

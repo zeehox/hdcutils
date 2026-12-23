@@ -77,22 +77,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
     private val mine: MineViewModel by viewModels()
+    private val update: UpdateViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            AppTheme { AppRoot(vm, mine) }
+            AppTheme { AppRoot(vm, mine, update) }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppRoot(vm: MainViewModel, mine: MineViewModel) {
+private fun AppRoot(vm: MainViewModel, mine: MineViewModel, update: UpdateViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val state by vm.state.collectAsStateWithLifecycle()
     val mineState by mine.state.collectAsStateWithLifecycle()
+    val updateState by update.state.collectAsStateWithLifecycle()
+    UpdateDialog(updateState, update)
     val onAccountChanged = {
         vm.onLoginFinished()
         mine.onAccountChanged()
@@ -123,7 +126,7 @@ private fun AppRoot(vm: MainViewModel, mine: MineViewModel) {
         if (tab == 0) {
             HomeScreen(state, vm, onAccountChanged, onLogout, Modifier.padding(inner))
         } else {
-            MineScreen(mineState, mine, onAccountChanged, onLogout, Modifier.padding(inner))
+            MineScreen(mineState, mine, updateState, update, onAccountChanged, onLogout, Modifier.padding(inner))
         }
     }
 }

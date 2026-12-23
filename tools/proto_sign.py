@@ -26,6 +26,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SIGNER = os.path.join(HERE, "..", "native", "out", "build-host", "hap-sign-tool")
 PWD = "123456"
 ALIAS = "debugKey"
+# Restricted permissions the debug profile must list (same set as AutoSigner.ACL_PERMISSIONS).
+ACL_PERMISSIONS = {"ohos.permission.ACCESS_VIRTUAL_SCREEN"}
 
 
 def fetch(method, url, headers=None, body=None, ctype=None):
@@ -146,7 +148,9 @@ def main():
     work = sys.argv[3] if len(sys.argv) > 3 else "/tmp/protosign"
     os.makedirs(work, exist_ok=True)
     with zipfile.ZipFile(hap) as z:
-        bundle = json.loads(z.read("module.json"))["app"]["bundleName"]
+        module = json.loads(z.read("module.json"))
+        bundle = module["app"]["bundleName"]
+        acls = sorted({p.get("name") for p in module.get("module", {}).get("requestPermissions", [])} & ACL_PERMISSIONS)
     print("bundleName =", bundle)
 
     api = Api(login())
@@ -186,7 +190,7 @@ def main():
 
     r = api.req("POST", "/api/cps/provision-manage/v1/ide/test/provision/add", team,
                 {"certList": [cert["id"]], "packageName": bundle, "deviceList": [device["id"]],
-                 "provisionName": bundle, "aclPermissionList": []})
+                 "provisionName": bundle, "aclPermissionList": acls})
     assert code(r) == "0", r
     p7b = os.path.join(work, "debug.p7b")
     download(api, team, r["provisionFileUrl"], p7b)

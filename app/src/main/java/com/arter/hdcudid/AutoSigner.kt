@@ -33,7 +33,8 @@ class AutoSigner(context: Context, private val api: HwApi, private val log: (Str
 
         outDir.mkdirs()
         return byBundle.flatMap { (bundle, files) ->
-            val p7b = ensureProfile(team, certId, deviceId, udid, bundle, onStep)
+            val acls = files.flatMap { aclPermissions(it) }.distinct().sorted()
+            val p7b = ensureProfile(team, certId, deviceId, udid, bundle, acls, onStep)
             files.map { input ->
                 onStep("正在签名 ${input.name} …")
                 val out = File(outDir, input.nameWithoutExtension + "_signed." + input.extension)
@@ -73,19 +74,27 @@ class AutoSigner(context: Context, private val api: HwApi, private val log: (Str
         return created.getString("id")
     }
 
-    private fun ensureProfile(team: String, certId: String, deviceId: String, udid: String, bundle: String, onStep: (String) -> Unit): File {
+    private fun ensureProfile(
+        team: String, certId: String, deviceId: String, udid: String, bundle: String, acls: List<String>,
+        onStep: (String) -> Unit,
+    ): File {
         val p7b = File(profiles, "$bundle.p7b")
         val meta = File(profiles, "$bundle.json")
         val m = runCatching { JSONObject(meta.readText()) }.getOrNull()
+        val aclText = acls.joinToString(",")
         if (p7b.isFile && m != null && m.optString("udid").equals(udid, true) && m.optString("certId") == certId &&
-            System.currentTimeMillis() - m.optLong("time") < PROFILE_REUSE_MS
+            m.optString("acls") == aclText && System.currentTimeMillis() - m.optLong("time") < PROFILE_REUSE_MS
         ) {
             log("复用 $bundle 的调试 Profile")
             return p7b
         }
         onStep("正在生成 $bundle 的调试 Profile …")
-        api.createProfile(team, certId, deviceId, bundle, p7b)
-        meta.writeText(JSONObject().put("udid", udid).put("certId", certId).put("time", System.currentTimeMillis()).toString())
+        if (acls.isNotEmpty()) log("$bundle 申请受限权限：" + acls.joinToString("、") { it.removePrefix("ohos.permission.") })
+        api.createProfile(team, certId, deviceId, bundle, acls, p7b)
+        meta.writeText(
+            JSONObject().put("udid", udid).put("certId", certId).put("acls", aclText)
+                .put("time", System.currentTimeMillis()).toString(),
+        )
         log("已生成 $bundle 的调试 Profile")
         return p7b
     }
@@ -93,12 +102,28 @@ class AutoSigner(context: Context, private val api: HwApi, private val log: (Str
     companion object {
         private const val PROFILE_REUSE_MS = 7L * 24 * 3600 * 1000
 
+        /**
+         * Restricted (system_basic, ACL-grantable) permissions a debug profile must list for the install to pass.
+         * Only ones third-party apps actually ship are listed; the cloud may refuse names it does not allow.
+         */
+        private val ACL_PERMISSIONS = setOf(
+            "ohos.permission.ACCESS_VIRTUAL_SCREEN",
+        )
+
         fun bundleName(hap: File): String = appInfo(hap).getString("bundleName")
 
         /** The `app` object of the package's module.json (bundleName, versionName, ...). */
-        fun appInfo(hap: File): JSONObject = ZipFile(hap).use { zip ->
+        fun appInfo(hap: File): JSONObject = moduleJson(hap).getJSONObject("app")
+
+        fun aclPermissions(hap: File): List<String> {
+            val requested = moduleJson(hap).optJSONObject("module")?.optJSONArray("requestPermissions") ?: return emptyList()
+            return (0 until requested.length()).mapNotNull { requested.optJSONObject(it)?.optString("name") }
+                .filter { it in ACL_PERMISSIONS }
+        }
+
+        private fun moduleJson(hap: File): JSONObject = ZipFile(hap).use { zip ->
             val entry = zip.getEntry("module.json") ?: throw IOException("${hap.name} 不是有效的鸿蒙安装包（缺少 module.json）")
-            JSONObject(zip.getInputStream(entry).bufferedReader().readText()).getJSONObject("app")
+            JSONObject(zip.getInputStream(entry).bufferedReader().readText())
         }
     }
 }
