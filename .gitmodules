@@ -1,0 +1,24 @@
+[submodule "third_party/cjson"]
+	path = third_party/cjson
+	url = https://github.com/DaveGamble/cJSON.git
+[submodule "third_party/hapsigner"]
+	path = third_party/hapsigner
+	url = https://gitee.com/openharmony/developtools_hapsigner.git
+[submodule "third_party/hdc"]
+	path = third_party/hdc
+	url = https://gitee.com/openharmony/developtools_hdc.git
+[submodule "third_party/libusb"]
+	path = third_party/libusb
+	url = https://github.com/libusb/libusb.git
+[submodule "third_party/libuv"]
+	path = third_party/libuv
+	url = https://github.com/libuv/libuv.git
+[submodule "third_party/lz4"]
+	path = third_party/lz4
+	url = https://github.com/lz4/lz4.git
+[submodule "third_party/securec"]
+	path = third_party/securec
+	url = https://gitee.com/openharmony/third_party_bounds_checking_function.git
+[submodule "third_party/zlib"]
+	path = third_party/zlib
+	url = https://github.com/madler/zlib.git

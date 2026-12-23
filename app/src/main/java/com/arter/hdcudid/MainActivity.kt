@@ -1,0 +1,497 @@
+package com.arter.hdcudid
+
+import android.app.Activity
+import android.content.ClipData
+import android.net.Uri
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+class MainActivity : ComponentActivity() {
+    private val vm: MainViewModel by viewModels()
+    private val mine: MineViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            AppTheme { AppRoot(vm, mine) }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppRoot(vm: MainViewModel, mine: MineViewModel) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val mineState by mine.state.collectAsStateWithLifecycle()
+    val onAccountChanged = {
+        vm.onLoginFinished()
+        mine.onAccountChanged()
+    }
+    val onLogout = {
+        vm.logout()
+        mine.onAccountChanged()
+    }
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(if (tab == 0) "鸿蒙HDC助手" else "我的") }) },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = tab == 0,
+                    onClick = { tab = 0 },
+                    icon = { Icon(Icons.Filled.Home, null) },
+                    label = { Text("首页") },
+                )
+                NavigationBarItem(
+                    selected = tab == 1,
+                    onClick = { tab = 1 },
+                    icon = { Icon(Icons.Filled.Person, null) },
+                    label = { Text("我的") },
+                )
+            }
+        },
+    ) { inner ->
+        if (tab == 0) {
+            HomeScreen(state, vm, onAccountChanged, onLogout, Modifier.padding(inner))
+        } else {
+            MineScreen(mineState, mine, onAccountChanged, onLogout, Modifier.padding(inner))
+        }
+    }
+}
+
+@Composable
+private fun AppTheme(content: @Composable () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val ctx = LocalContext.current
+    val scheme = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+        dark -> darkColorScheme(primary = Color(0xFFFFB4A9))
+        else -> lightColorScheme(primary = Color(0xFFC7000B))
+    }
+    MaterialTheme(colorScheme = scheme, content = content)
+}
+
+@Composable
+private fun HomeScreen(state: UiState, vm: MainViewModel, onAccountChanged: () -> Unit, onLogout: () -> Unit, modifier: Modifier) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        GuideCard()
+        InputCard(state, vm)
+        if (state.step != Step.Idle || state.message.isNotEmpty()) StatusCard(state)
+        state.udid?.let { ResultCard(it, state.deviceName) }
+        ReleaseCard(state, vm, onAccountChanged)
+        InstallCard(state, vm, onAccountChanged, onLogout)
+        LogCard(state.logs)
+    }
+}
+
+@Composable
+private fun GuideCard() {
+    var expanded by rememberSaveable { mutableStateOf(true) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("使用步骤", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "展开") }
+            }
+            if (expanded) {
+                Text(
+                    """
+                    1. 两台手机连同一个 WiFi，或让其中一台开热点、另一台连上。
+                    2. 鸿蒙手机：设置 → 关于本机，连续点击「软件版本」7 次，打开开发者模式。
+                    3. 鸿蒙手机：设置 → 系统 → 开发者选项，打开「无线调试」，记下显示的 IP 地址和端口。
+                    4. 在本 App 填入 IP 和端口，点「获取 UDID」或「签名并安装」。
+                    5. 鸿蒙手机弹出调试授权框时点「允许」。
+                    """.trimIndent(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    lineHeight = 22.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InputCard(state: UiState, vm: MainViewModel) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = state.ip,
+                    onValueChange = vm::onIpChange,
+                    label = { Text("IP 地址") },
+                    placeholder = { Text("192.168.1.23") },
+                    singleLine = true,
+                    enabled = !state.running,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                    modifier = Modifier.weight(1.8f),
+                )
+                OutlinedTextField(
+                    value = state.port,
+                    onValueChange = vm::onPortChange,
+                    label = { Text("端口") },
+                    singleLine = true,
+                    enabled = !state.running,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (state.running) {
+                OutlinedButton(onClick = vm::cancel, modifier = Modifier.fillMaxWidth()) { Text("取消") }
+            } else {
+                Button(onClick = vm::fetchUdid, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (state.udid != null) "重新获取 UDID" else "获取 UDID")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusCard(state: UiState) {
+    val colors = when (state.step) {
+        Step.Failed -> CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+        Step.Done -> CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        else -> CardDefaults.cardColors()
+    }
+    Card(Modifier.fillMaxWidth(), colors = colors) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (state.running) {
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                Spacer(Modifier.width(12.dp))
+            }
+            Text(state.message, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun ResultCard(udid: String, deviceName: String?) {
+    val ctx = LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("UDID", style = MaterialTheme.typography.titleMedium)
+            if (!deviceName.isNullOrBlank() && deviceName != "unknown...") {
+                Text("设备：$deviceName", style = MaterialTheme.typography.bodySmall)
+            }
+            SelectionContainer {
+                Text(
+                    udid,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 15.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+                        .padding(12.dp),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { copy(ctx, udid) }, modifier = Modifier.weight(1f)) { Text("复制") }
+                OutlinedButton(onClick = { share(ctx, udid) }, modifier = Modifier.weight(1f)) { Text("分享") }
+            }
+            Text(
+                "在 AppGallery Connect「设备管理」中添加设备时粘贴此 UDID。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReleaseCard(state: UiState, vm: MainViewModel, onAccountChanged: () -> Unit) {
+    val ctx = LocalContext.current
+    val r = state.release
+    val download = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val url = res.data?.getStringExtra(DownloadActivity.EXTRA_URL)
+        if (res.resultCode == Activity.RESULT_OK && url != null) {
+            vm.downloadRelease(url, res.data?.getStringExtra(DownloadActivity.EXTRA_UA), thenInstall = true)
+        }
+    }
+    // After a Huawei login: either go on to download, or sign the package already downloaded.
+    var afterLogin by rememberSaveable { mutableStateOf("") }
+    val login = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        onAccountChanged()
+        if (res.resultCode == Activity.RESULT_OK) {
+            when (afterLogin) {
+                "download" -> download.launch(Intent(ctx, DownloadActivity::class.java))
+                "backup" -> r.latest?.let { vm.downloadRelease(it.backupUrl, null, thenInstall = true) }
+                else -> vm.installDownloaded()
+            }
+        }
+    }
+    fun withLogin(next: String, action: () -> Unit) {
+        if (vm.loggedIn) action() else {
+            afterLogin = next
+            login.launch(Intent(ctx, LoginActivity::class.java))
+        }
+    }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${r.latest?.name ?: HapReleaseSource.APP_NAME} 安装包",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                if (r.checking) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    TextButton(onClick = vm::checkLatest, enabled = !state.running) { Text("检查更新") }
+                }
+            }
+            val latest = r.latest
+            Text(
+                when {
+                    latest != null -> "最新版本 ${latest.version}" +
+                        listOfNotNull(latest.size.ifEmpty { null }, latest.date).joinToString("，", "（", "）").takeIf { it != "（）" }.orEmpty()
+                    r.checking -> "正在检查最新版本 …"
+                    else -> r.checkError ?: "未获取到最新版本"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            latest?.note?.let {
+                Text("更新内容：$it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            }
+            Text(
+                when {
+                    r.localVersion == null -> "尚未下载"
+                    r.upToDate -> "已下载 ${r.localVersion}，可直接签名安装"
+                    else -> "已下载 ${r.localVersion}，有新版本可更新"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (r.localVersion != null && !r.upToDate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+            )
+            r.progress?.let { p ->
+                if (p >= 0) LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
+                else LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            if (r.upToDate) {
+                Button(
+                    onClick = { withLogin("install") { vm.installDownloaded() } },
+                    enabled = !state.running,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("签名并安装 ${r.localVersion}") }
+                OutlinedButton(
+                    onClick = { withLogin("download") { download.launch(Intent(ctx, DownloadActivity::class.java)) } },
+                    enabled = !state.running,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("重新下载") }
+            } else {
+                Button(
+                    onClick = { withLogin("download") { download.launch(Intent(ctx, DownloadActivity::class.java)) } },
+                    enabled = !state.running,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (r.localVersion == null) "下载并安装" else "下载新版并安装") }
+            }
+            if (latest != null && !r.upToDate) {
+                OutlinedButton(
+                    onClick = { withLogin("backup") { vm.downloadRelease(latest.backupUrl, null, thenInstall = true) } },
+                    enabled = !state.running,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("备用链路下载并安装（GitHub，免登录）") }
+            }
+            Text(
+                "下载时会打开 HAP 资源站，登录后点网页上的「下载」（有选项时选「原生下载」），安装包在本 App 内下载，" +
+                    "完成后自动签名并安装到上面的鸿蒙手机。资源站打不开或下载失败时用备用链路。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
+        }
+    }
+}
+
+@Composable
+private fun InstallCard(state: UiState, vm: MainViewModel, onAccountChanged: () -> Unit, onLogout: () -> Unit) {
+    var signNext by rememberSaveable { mutableStateOf(true) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        vm.install(uris, sign = signNext)
+    }
+    val login = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        onAccountChanged()
+        if (r.resultCode == Activity.RESULT_OK) picker.launch(arrayOf("*/*"))
+    }
+    val ctx = LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("手动选择安装包", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "不想下载也可以选手机里已有的 .hap。会用你自己的华为开发者账号自动申请调试证书和 Profile，签名后通过无线调试装到上面的鸿蒙手机。" +
+                    "同一应用的多个 .hap / .hsp 可一起选。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "华为账号：${state.account ?: "未登录"}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                if (state.account != null) {
+                    TextButton(onClick = onLogout, enabled = !state.running) { Text("退出") }
+                } else {
+                    TextButton(
+                        onClick = { signNext = true; login.launch(Intent(ctx, LoginActivity::class.java)) },
+                        enabled = !state.running,
+                    ) { Text("登录") }
+                }
+            }
+            Button(
+                onClick = {
+                    signNext = true
+                    if (vm.loggedIn) picker.launch(arrayOf("*/*")) else login.launch(Intent(ctx, LoginActivity::class.java))
+                },
+                enabled = !state.running,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("选择安装包，签名并安装") }
+            OutlinedButton(
+                onClick = { signNext = false; picker.launch(arrayOf("*/*")) },
+                enabled = !state.running,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("直接安装（已签名的包）") }
+        }
+    }
+    if (state.notDeveloper) DeveloperGuideCard()
+}
+
+@Composable
+fun DeveloperGuideCard() {
+    val ctx = LocalContext.current
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("注册华为开发者（免费）", style = MaterialTheme.typography.titleMedium)
+            Text(
+                """
+                1. 点下方按钮打开华为开发者联盟，用刚才同一个华为账号登录。
+                2. 按页面提示选择「个人开发者」，完成实名认证（身份证 + 人脸或银行卡）。
+                3. 认证通过后回到本 App，重新点「选择安装包，签名并安装」。
+                """.trimIndent(),
+                style = MaterialTheme.typography.bodyMedium,
+                lineHeight = 22.sp,
+            )
+            Button(
+                onClick = {
+                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://developer.huawei.com/consumer/cn/console")))
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("打开开发者注册页面") }
+        }
+    }
+}
+
+@Composable
+private fun LogCard(logs: List<String>) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("运行日志", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (logs.isNotEmpty()) TextButton(onClick = { copy(ctx, logs.joinToString("\n")) }) { Text("复制") }
+                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "展开") }
+            }
+            if (expanded) {
+                Spacer(Modifier.height(4.dp))
+                SelectionContainer {
+                    Text(
+                        if (logs.isEmpty()) "（暂无）" else logs.joinToString("\n"),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun copy(ctx: Context, text: String) {
+    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    cm.setPrimaryClip(ClipData.newPlainText("UDID", text))
+    Toast.makeText(ctx, "已复制", Toast.LENGTH_SHORT).show()
+}
+
+private fun share(ctx: Context, text: String) {
+    val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    ctx.startActivity(Intent.createChooser(intent, "分享 UDID"))
+}
