@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "1.4.2",
-  "url": "harmony-hdc-helper-1.4.2.apk",
-  "sha256": "af347fe6a371b81d7b89123bcc47d3c9d295e0cc7b61faa9b41698200e1ccea4",
-  "size": 8810377,
-  "note": "安装卡片合并：下载的 ZeehoX 和从手机里选的包都可「签名并安装」或「直接安装」；下载不再自动安装"
+  "versionCode": 8,
+  "versionName": "1.4.3",
+  "url": "harmony-hdc-helper-1.4.3.apk",
+  "sha256": "b409cc2d35d577eee66fa1216b0c499b9fd461d1d419aa9199c394f8d69cf5a1",
+  "size": 8810813,
+  "note": "UDID 卡片说明为什么要把 UDID 发给开发者；安装因受限权限失败时提示发送 UDID"
 }

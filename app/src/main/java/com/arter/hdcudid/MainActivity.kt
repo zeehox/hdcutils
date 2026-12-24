@@ -298,9 +298,18 @@ private fun ResultCard(udid: String, deviceName: String?) {
                 OutlinedButton(onClick = { share(ctx, udid) }, modifier = Modifier.weight(1f)) { Text("分享") }
             }
             Text(
-                "在 AppGallery Connect「设备管理」中添加设备时粘贴此 UDID。",
+                "UDID 是这台鸿蒙手机的设备标识。调试签名的应用只能装在 Profile 里登记过 UDID 的手机上。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
+            )
+            Text(
+                "• 自己签名：下方「签名并安装」会自动登记，不用手动处理。\n" +
+                    "• 让开发者签名：ZeehoX 的导航 / 投屏需要受限权限，用自己的账号签名装不上或导航打不开时，" +
+                    "把 UDID 发给开发者（邮件 arterforyou1206@gmail.com，抖音 ID 79107510411），" +
+                    "开发者登记后发你已签名的包，用「直接安装」。\n" +
+                    "• 自己在 AppGallery Connect「设备管理」添加设备时，也粘贴此 UDID。",
+                style = MaterialTheme.typography.bodySmall,
+                lineHeight = 18.sp,
             )
         }
     }

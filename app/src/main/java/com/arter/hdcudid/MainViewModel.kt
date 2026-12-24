@@ -368,6 +368,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             r.timedOut -> "安装超时，请确认网络稳定后重试"
             out.contains("no signature file", true) || code == "9568320" ->
                 "安装包没有签名（可能选了 unsigned 包），请选择已签名的 .hap"
+            code == "9568289" || out.contains("permission", true) ->
+                "安装包申请了受限权限（如 ZeehoX 导航投屏用的 ACCESS_VIRTUAL_SCREEN），签名用的调试 Profile 里没有。" +
+                    "请把上方 UDID 发给开发者（邮件 arterforyou1206@gmail.com，抖音 ID 79107510411），拿到已签名的包后用「直接安装」。"
             out.contains("not trusted app source", true) || code == "9568322" ->
                 "签名校验失败：这台鸿蒙手机的 UDID 不在签名用的调试 Profile 里，或安装包没有签名。" +
                     "请把 UDID 加到 AppGallery Connect，重新生成调试 Profile 并重新签名。"
