@@ -96,13 +96,13 @@
 
   <div class="download">
     <div class="ver">
-      <b>鸿蒙HDC助手 v1.4.1</b>
+      <b>鸿蒙HDC助手 v1.4.2</b>
       <span>安卓 7.0 及以上 · 约 8.4 MB · 装在安卓手机上</span>
     </div>
-    <a class="btn" href="./harmony-hdc-helper-1.4.1.apk" download>下载 APK</a>
+    <a class="btn" href="./harmony-hdc-helper-1.4.2.apk" download>下载 APK</a>
   </div>
-  <p class="note">文件：<code>harmony-hdc-helper-1.4.1.apk</code><br />
-    SHA-256：<code style="word-break:break-all">b761fe53a9ffc83cbd07bc61b3bda6e81478f83372e297f330e22a41864658a7</code><br />
+  <p class="note">文件：<code>harmony-hdc-helper-1.4.2.apk</code><br />
+    SHA-256：<code style="word-break:break-all">af347fe6a371b81d7b89123bcc47d3c9d295e0cc7b61faa9b41698200e1ccea4</code><br />
     1.4.0 起 App 会自动检查新版本，可在 App 内一键下载更新。</p>
 
   <div class="tip"><b>先搞清楚两台手机：</b>本 App 装在<strong>安卓手机</strong>上（任意品牌，或还能装 APK 的旧华为、荣耀手机）。要查 UDID、要装应用的是另一台<strong>鸿蒙手机</strong>（HarmonyOS NEXT / 5.0 及以上，不能装 APK）。两台手机通过同一个 WiFi 无线连接，不需要数据线。</div>
@@ -114,7 +114,7 @@
     <li><a href="#debug">鸿蒙手机打开无线调试</a></li>
     <li><a href="#udid">获取鸿蒙手机的 UDID</a></li>
     <li><a href="#sign">签名并安装 .hap</a></li>
-    <li><a href="#zeehox">一键安装 ZeehoX</a></li>
+    <li><a href="#zeehox">下载并安装 ZeehoX</a></li>
     <li><a href="#mine">管理证书、Profile 和设备</a></li>
     <li><a href="#faq">常见问题</a></li>
   </ol>
@@ -166,7 +166,8 @@
 
   <h2 id="sign"><span class="n">5</span>签名并安装 .hap</h2>
   <div class="shots">
-    <figure><img src="img/manual.webp" alt="手动选择安装包" loading="lazy" /><figcaption>首页下方「手动选择安装包」</figcaption></figure>
+    <figure><img src="img/manual.webp" alt="安装到鸿蒙手机" loading="lazy" /><figcaption>首页下方「安装到鸿蒙手机」</figcaption></figure>
+    <figure><img src="img/login.webp" alt="启动时的登录提示" loading="lazy" /><figcaption>打开 App 时的登录提示</figcaption></figure>
   </div>
   <p>鸿蒙系统只允许安装<strong>签过名</strong>的应用，而且调试签名只对 Profile 里登记过的设备有效。本 App 用<strong>你自己的华为开发者账号</strong>自动完成这些步骤：申请调试证书 → 登记这台鸿蒙手机 → 生成调试 Profile → 签名 → 安装。</p>
 
@@ -181,29 +182,31 @@
   <ol>
     <li>先把要安装的 <code>.hap</code>（以及同一应用的 <code>.hsp</code>）放到安卓手机里，例如下载到「下载」目录。</li>
     <li>在首页填好鸿蒙手机的 IP 和端口（同第 4 步）。</li>
-    <li>在「手动选择安装包」卡片点「选择安装包，签名并安装」。第一次会打开华为账号登录页，登录后自动回到 App。</li>
-    <li>在文件选择器里选中安装包。同一应用的多个 .hap / .hsp 可以一起选。</li>
+    <li>在「安装到鸿蒙手机」卡片点「从手机里选择安装包」，在文件选择器里选中安装包。同一应用的多个 .hap / .hsp 可以一起选。卡片上会显示选中的文件名。</li>
+    <li>点「签名并安装」。没登录华为账号时会先打开登录页，登录后自动继续签名。打开 App 时也会提示登录，建议那时就登录好。</li>
     <li>App 依次显示「正在申请调试证书」「正在登记调试设备」「正在生成调试 Profile」「正在签名」「正在安装」，最后提示「安装成功」。</li>
   </ol>
 
   <h3>两个按钮的区别</h3>
   <table>
     <tr><th style="width:38%">按钮</th><th>什么时候用</th></tr>
-    <tr><td>选择安装包，签名并安装</td><td>手上是<strong>未签名</strong>的包（文件名常带 <code>unsigned</code>），或别人签的包装不上。需要登录华为开发者账号。</td></tr>
-    <tr><td>直接安装（已签名的包）</td><td>开发者已经用包含你这台手机 UDID 的 Profile 签好名的包。不需要登录，不会重新签名。<strong>未签名的包用这个按钮一定装不上。</strong></td></tr>
+    <tr><td>签名并安装</td><td>手上是<strong>未签名</strong>的包（文件名常带 <code>unsigned</code>），或别人签的包装不上。需要登录华为开发者账号。</td></tr>
+    <tr><td>直接安装</td><td>开发者已经用包含你这台手机 UDID 的 Profile 签好名的包（比如别人发给你的已签名包）。不需要登录，不会重新签名。<strong>未签名的包用这个按钮一定装不上。</strong></td></tr>
   </table>
+  <p class="muted">两个按钮对卡片上显示的安装包生效：可以是从手机里选的包，也可以是第 6 步下载的 ZeehoX。</p>
   <p class="muted">调试证书和 Profile 只保存在安卓手机本机，7 天内给同一应用、同一台鸿蒙手机签名会直接复用，不会重复申请。</p>
 
-  <h2 id="zeehox"><span class="n">6</span>一键安装 ZeehoX</h2>
+  <h2 id="zeehox"><span class="n">6</span>下载并安装 ZeehoX</h2>
   <div class="shots">
     <figure><img src="img/zeehox.webp" alt="ZeehoX 安装包卡片" loading="lazy" /><figcaption>首页「ZeehoX 安装包」卡片</figcaption></figure>
   </div>
   <p>首页的「ZeehoX 安装包」卡片会显示 ZeehoX 的最新版本和更新内容：</p>
   <ul>
-    <li><strong>下载并安装</strong>：打开 HAP 资源站，登录后点网页上的「下载」（有选项时选「原生下载」），App 内下载完成后自动签名并安装。</li>
-    <li><strong>备用链路下载并安装（GitHub）</strong>：资源站打不开或下载失败时使用，不需要登录资源站。</li>
-    <li>已下载过的版本可直接「签名并安装」，不用重新下载。签名同样需要你的华为开发者账号。</li>
+    <li><strong>下载</strong>：打开 HAP 资源站，登录资源站后点网页上的「下载」（有选项时选「原生下载」），安装包在 App 内下载。这一步不需要华为账号。</li>
+    <li><strong>备用链路下载（GitHub）</strong>：资源站打不开或下载失败时使用，不需要登录资源站。</li>
+    <li>下载完成后，下方「安装到鸿蒙手机」卡片会显示「ZeehoX x.y.z（已下载）」，再点「签名并安装」或「直接安装」。已下载过的版本不用重新下载。</li>
   </ul>
+  <p class="muted">下载的安装包保存在 App 自己的私有目录里，文件管理中看不到，这是正常的。</p>
 
   <h2 id="mine"><span class="n">7</span>管理证书、Profile 和设备</h2>
   <div class="shots">
@@ -231,7 +234,7 @@
       <li>在开发者选项里点「撤销 USB 调试授权」，再重新连接一次。</li>
     </ul>
     <h3>安装失败：安装包没有签名（错误码 9568320）</h3>
-    <p>选了未签名的包却用了「直接安装」。改用「选择安装包，签名并安装」。</p>
+    <p>选了未签名的包却用了「直接安装」。改用「签名并安装」。</p>
     <h3>安装失败：签名校验失败（错误码 9568322）</h3>
     <p>这台鸿蒙手机的 UDID 不在签名用的 Profile 里。用别人签好的包时，把 UDID 发给对方重新签；或者用「签名并安装」让 App 用你的账号重新签。</p>
     <h3>与已安装的应用签名不一致 / 手机上已有更高版本</h3>
@@ -240,6 +243,8 @@
     <p>到「我的」页删掉不用的调试证书 / Profile，再重试。</p>
     <h3>华为账号登录已失效</h3>
     <p>到「我的」页退出后重新登录。</p>
+    <h3>能装在鸿蒙手机的卓易通里，给本机安装吗？</h3>
+    <p>不建议。卓易通是隔离的安卓容器，容器里访问不到本机的无线调试端口。较早的系统可以试着把 IP 填 <code>172.17.1.1</code>、端口填无线调试页上的端口；鸿蒙 6（API 23）起这个方法已失效。最稳的做法是用另一台安卓手机。卓易通里的 App 给<strong>另一台</strong>鸿蒙手机安装不受影响。</p>
     <h3>还是不行</h3>
     <p>首页最下方「运行日志」点「展开」→「复制」，连同问题描述发邮件给开发者。</p>
   </div>

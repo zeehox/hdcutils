@@ -186,7 +186,7 @@ private fun HomeScreen(state: UiState, vm: MainViewModel, onAccountChanged: () -
         InputCard(state, vm)
         if (state.step != Step.Idle || state.message.isNotEmpty()) StatusCard(state)
         state.udid?.let { ResultCard(it, state.deviceName) }
-        ReleaseCard(state, vm, onAccountChanged)
+        ReleaseCard(state, vm)
         InstallCard(state, vm, onAccountChanged, onLogout)
         LogCard(state.logs)
     }
@@ -307,27 +307,13 @@ private fun ResultCard(udid: String, deviceName: String?) {
 }
 
 @Composable
-private fun ReleaseCard(state: UiState, vm: MainViewModel, onAccountChanged: () -> Unit) {
+private fun ReleaseCard(state: UiState, vm: MainViewModel) {
     val ctx = LocalContext.current
     val r = state.release
     val download = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         val url = res.data?.getStringExtra(DownloadActivity.EXTRA_URL)
         if (res.resultCode == Activity.RESULT_OK && url != null) {
-            vm.downloadRelease(url, res.data?.getStringExtra(DownloadActivity.EXTRA_UA), thenInstall = true)
-        }
-    }
-    // Downloading needs no Huawei login; signing the downloaded package does, so log in on demand, then install.
-    val login = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        onAccountChanged()
-        if (res.resultCode == Activity.RESULT_OK) vm.installDownloaded()
-    }
-    fun withLogin(action: () -> Unit) {
-        if (vm.loggedIn) action() else login.launch(Intent(ctx, LoginActivity::class.java))
-    }
-    LaunchedEffect(state.needLogin) {
-        if (state.needLogin) {
-            vm.loginRequested()
-            login.launch(Intent(ctx, LoginActivity::class.java))
+            vm.downloadRelease(url, res.data?.getStringExtra(DownloadActivity.EXTRA_UA))
         }
     }
 
@@ -361,7 +347,7 @@ private fun ReleaseCard(state: UiState, vm: MainViewModel, onAccountChanged: () 
             Text(
                 when {
                     r.localVersion == null -> "尚未下载"
-                    r.upToDate -> "已下载 ${r.localVersion}，可直接签名安装"
+                    r.upToDate -> "已下载 ${r.localVersion}，可在下方安装"
                     else -> "已下载 ${r.localVersion}，有新版本可更新"
                 },
                 style = MaterialTheme.typography.bodySmall,
@@ -372,11 +358,6 @@ private fun ReleaseCard(state: UiState, vm: MainViewModel, onAccountChanged: () 
                 else LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             if (r.upToDate) {
-                Button(
-                    onClick = { withLogin { vm.installDownloaded() } },
-                    enabled = !state.running,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("签名并安装 ${r.localVersion}") }
                 OutlinedButton(
                     onClick = { download.launch(Intent(ctx, DownloadActivity::class.java)) },
                     enabled = !state.running,
@@ -387,18 +368,18 @@ private fun ReleaseCard(state: UiState, vm: MainViewModel, onAccountChanged: () 
                     onClick = { download.launch(Intent(ctx, DownloadActivity::class.java)) },
                     enabled = !state.running,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (r.localVersion == null) "下载并安装" else "下载新版并安装") }
+                ) { Text(if (r.localVersion == null) "下载" else "下载新版") }
             }
             if (latest != null && !r.upToDate) {
                 OutlinedButton(
-                    onClick = { vm.downloadRelease(latest.backupUrl, null, thenInstall = true) },
+                    onClick = { vm.downloadRelease(latest.backupUrl, null) },
                     enabled = !state.running,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("备用链路下载并安装（GitHub，免登录）") }
+                ) { Text("备用链路下载（GitHub，免登录）") }
             }
             Text(
-                "下载时会打开 HAP 资源站，登录资源站后点网页上的「下载」（有选项时选「原生下载」），安装包在本 App 内下载。" +
-                    "下载完成后用华为开发者账号签名（未登录会提示登录），再安装到上面的鸿蒙手机。资源站打不开或下载失败时用备用链路。",
+                "下载时会打开 HAP 资源站，登录资源站后点网页上的「下载」（有选项时选「原生下载」），安装包在本 App 内下载，" +
+                    "下载完成后在下方「安装到鸿蒙手机」中安装。资源站打不开或下载失败时用备用链路。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
             )
@@ -408,24 +389,37 @@ private fun ReleaseCard(state: UiState, vm: MainViewModel, onAccountChanged: () 
 
 @Composable
 private fun InstallCard(state: UiState, vm: MainViewModel, onAccountChanged: () -> Unit, onLogout: () -> Unit) {
-    var signNext by rememberSaveable { mutableStateOf(true) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        vm.install(uris, sign = signNext)
-    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> vm.pick(uris) }
+    // Signing needs the Huawei login; when it is missing, log in first and then continue signing.
     val login = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         onAccountChanged()
-        if (r.resultCode == Activity.RESULT_OK) picker.launch(arrayOf("*/*"))
+        if (r.resultCode == Activity.RESULT_OK) vm.installSelected(sign = true)
     }
     val ctx = LocalContext.current
+    val r = state.release
+    val selected = when {
+        state.picked.isNotEmpty() -> state.picked.joinToString("、")
+        r.localVersion != null -> "${HapReleaseSource.APP_NAME} ${r.localVersion}（已下载）"
+        else -> null
+    }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("手动选择安装包", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "不想下载也可以选手机里已有的 .hap。会用你自己的华为开发者账号自动申请调试证书和 Profile，签名后通过无线调试装到上面的鸿蒙手机。" +
-                    "同一应用的多个 .hap / .hsp 可一起选。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline,
-            )
+            Text("安装到鸿蒙手机", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "安装包：${selected ?: "未选择"}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                if (state.picked.isNotEmpty() && r.localVersion != null) {
+                    TextButton(onClick = vm::clearPicked, enabled = !state.running) { Text("改用已下载") }
+                }
+            }
+            OutlinedButton(
+                onClick = { picker.launch(arrayOf("*/*")) },
+                enabled = !state.running,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (state.picked.isEmpty()) "从手机里选择安装包" else "重新选择安装包") }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "华为账号：${state.account ?: "未登录"}",
@@ -436,24 +430,32 @@ private fun InstallCard(state: UiState, vm: MainViewModel, onAccountChanged: () 
                     TextButton(onClick = onLogout, enabled = !state.running) { Text("退出") }
                 } else {
                     TextButton(
-                        onClick = { signNext = true; login.launch(Intent(ctx, LoginActivity::class.java)) },
+                        onClick = { login.launch(Intent(ctx, LoginActivity::class.java)) },
                         enabled = !state.running,
                     ) { Text("登录") }
                 }
             }
-            Button(
-                onClick = {
-                    signNext = true
-                    if (vm.loggedIn) picker.launch(arrayOf("*/*")) else login.launch(Intent(ctx, LoginActivity::class.java))
-                },
-                enabled = !state.running,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("选择安装包，签名并安装") }
-            OutlinedButton(
-                onClick = { signNext = false; picker.launch(arrayOf("*/*")) },
-                enabled = !state.running,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("直接安装（已签名的包）") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        if (vm.loggedIn) vm.installSelected(sign = true) else login.launch(Intent(ctx, LoginActivity::class.java))
+                    },
+                    enabled = !state.running && selected != null,
+                    modifier = Modifier.weight(1f),
+                ) { Text("签名并安装") }
+                OutlinedButton(
+                    onClick = { vm.installSelected(sign = false) },
+                    enabled = !state.running && selected != null,
+                    modifier = Modifier.weight(1f),
+                ) { Text("直接安装") }
+            }
+            Text(
+                "签名并安装：用你的华为开发者账号自动申请调试证书和 Profile，签名后装到鸿蒙手机，未签名的包用这个。" +
+                    "直接安装：包已经由开发者用包含这台鸿蒙手机 UDID 的 Profile 签好名时用，不登录、不重新签名。" +
+                    "同一应用的多个 .hap / .hsp 可一起选。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
         }
     }
     if (state.notDeveloper) DeveloperGuideCard()

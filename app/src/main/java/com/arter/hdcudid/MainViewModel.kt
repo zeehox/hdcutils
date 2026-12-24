@@ -43,8 +43,8 @@ data class UiState(
     val deviceName: String? = null,
     val account: String? = null,
     val notDeveloper: Boolean = false,
-    /** A download finished and wants to be signed, but no Huawei account is logged in yet. */
-    val needLogin: Boolean = false,
+    /** Display names of packages picked from the phone; empty means the downloaded package is used. */
+    val picked: List<String> = emptyList(),
     val release: ReleaseState = ReleaseState(),
     val logs: List<String> = emptyList(),
 ) {
@@ -89,8 +89,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun updateRelease(f: (ReleaseState) -> ReleaseState) = _state.update { it.copy(release = f(it.release)) }
 
-    /** Downloads the URL captured on the resource site, then signs and installs it when [thenInstall]. */
-    fun downloadRelease(url: String, userAgent: String?, thenInstall: Boolean) {
+    /** Downloads the URL captured on the resource site (or the backup URL) and selects it for installing. */
+    fun downloadRelease(url: String, userAgent: String?) {
         job?.cancel()
         job = viewModelScope.launch(Dispatchers.IO) {
             _state.update { it.copy(step = Step.Downloading, message = "正在下载安装包 …", logs = emptyList()) }
@@ -114,25 +114,42 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             log("已下载 ${file.name} (${file.length() / 1048576} MB)")
             updateRelease { it.copy(localVersion = version) }
-            _state.update { it.copy(step = Step.Done, message = "已下载 ${HapReleaseSource.APP_NAME} $version") }
-            if (!thenInstall) return@launch
-            if (api.loggedIn) {
-                installDownloaded()
-            } else {
-                _state.update { it.copy(needLogin = true, message = "已下载 ${HapReleaseSource.APP_NAME} $version，登录华为开发者账号后自动签名并安装") }
+            pickedUris = emptyList()
+            _state.update {
+                it.copy(
+                    step = Step.Done, picked = emptyList(),
+                    message = "已下载 ${HapReleaseSource.APP_NAME} $version，请在下方选择「签名并安装」或「直接安装」",
+                )
             }
         }
     }
 
-    fun loginRequested() = _state.update { it.copy(needLogin = false) }
+    private var pickedUris: List<Uri> = emptyList()
 
-    /** Signs (with the logged-in account) and installs the downloaded package. */
-    fun installDownloaded() {
-        val (file, _) = source.local() ?: run {
-            fail("还没有下载安装包")
+    /** Selects packages from the phone instead of the downloaded one. */
+    fun pick(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        pickedUris = uris
+        _state.update { it.copy(picked = uris.map { u -> displayName(u) ?: "安装包" }) }
+    }
+
+    fun clearPicked() {
+        pickedUris = emptyList()
+        _state.update { it.copy(picked = emptyList()) }
+    }
+
+    /** Installs the selected packages (picked ones, else the downloaded one); with [sign] they are debug-signed first. */
+    fun installSelected(sign: Boolean) {
+        val uris = pickedUris
+        if (uris.isNotEmpty()) {
+            runInstall(sign) { copyPackages(uris, it) }
             return
         }
-        runInstall(sign = true) { listOf(file) }
+        val (file, _) = source.local() ?: run {
+            fail("请先选择安装包，或在上方下载 ${HapReleaseSource.APP_NAME}")
+            return
+        }
+        runInstall(sign) { listOf(file) }
     }
 
     val loggedIn: Boolean get() = api.loggedIn
@@ -187,12 +204,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         return udid
-    }
-
-    /** Installs picked packages; with [sign] they are first debug-signed with the logged-in Huawei account. */
-    fun install(uris: List<Uri>, sign: Boolean) {
-        if (uris.isEmpty()) return
-        runInstall(sign) { copyPackages(uris, it) }
     }
 
     /** Connects, optionally signs the files produced by [prepare] (given a scratch dir), then installs them. */
