@@ -208,6 +208,15 @@
   </ul>
   <p class="muted">下载的安装包保存在 App 自己的私有目录里，文件管理中看不到，这是正常的。</p>
 
+  <h3>手动下载 ZeehoX</h3>
+  <p>也可以用浏览器自己下载安装包，存到安卓手机里，再在「安装到鸿蒙手机」卡片点「从手机里选择安装包」：</p>
+  <ul>
+    <li><strong>ZeehoX 完整版</strong>：<a href="https://www.sydxky.cn/detail.php?id=1788" target="_blank" rel="noopener">HAP 资源站</a>，登录资源站后下载。</li>
+    <li><strong>ZeehoX 投屏版</strong>、版本说明与安装须知：<a href="https://zeehox.github.io/zeehox-release/" target="_blank" rel="noopener">ZeehoX 发布页</a>。文件名带 <code>unsigned</code> 的是未签名包，用「签名并安装」。</li>
+  </ul>
+
+  <div class="tip"><b>导航 / 投屏权限问题：</b>ZeehoX 的导航投屏需要受限权限 <code>ACCESS_VIRTUAL_SCREEN</code>。用自己的账号「签名并安装」时，如果提示权限相关错误、装不上，或装上后导航 / 投屏打不开，请先在第 4 步取得 UDID，再<strong>把 UDID 发给开发者</strong>（邮件 <a href="mailto:arterforyou1206@gmail.com">arterforyou1206@gmail.com</a>，或抖音 ID <code>79107510411</code>），说明要装的版本。开发者登记设备并签好名后，你下载已签名包，用「直接安装」。</div>
+
   <h2 id="mine"><span class="n">7</span>管理证书、Profile 和设备</h2>
   <div class="shots">
     <figure><img src="img/mine.webp" alt="我的页面" loading="lazy" /><figcaption>「我的」页：账号、关于与检查更新</figcaption></figure>
@@ -243,6 +252,8 @@
     <p>到「我的」页删掉不用的调试证书 / Profile，再重试。</p>
     <h3>华为账号登录已失效</h3>
     <p>到「我的」页退出后重新登录。</p>
+    <h3>ZeehoX 导航 / 投屏权限报错，或装上后导航打不开</h3>
+    <p>这是受限权限 <code>ACCESS_VIRTUAL_SCREEN</code> 没进调试 Profile。把这台鸿蒙手机的 UDID 发给开发者（邮件 <a href="mailto:arterforyou1206@gmail.com">arterforyou1206@gmail.com</a> 或抖音 ID <code>79107510411</code>），拿到开发者签好的包后用「直接安装」。换签名前要先卸载手机上的 ZeehoX。</p>
     <h3>能装在鸿蒙手机的卓易通里，给本机安装吗？</h3>
     <p>不建议。卓易通是隔离的安卓容器，容器里访问不到本机的无线调试端口。较早的系统可以试着把 IP 填 <code>172.17.1.1</code>、端口填无线调试页上的端口；鸿蒙 6（API 23）起这个方法已失效。最稳的做法是用另一台安卓手机。卓易通里的 App 给<strong>另一台</strong>鸿蒙手机安装不受影响。</p>
     <h3>还是不行</h3>
