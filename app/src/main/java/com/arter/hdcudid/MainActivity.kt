@@ -16,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -213,9 +214,52 @@ private fun GuideCard() {
                     style = MaterialTheme.typography.bodyMedium,
                     lineHeight = 22.sp,
                 )
+                Spacer(Modifier.height(12.dp))
+                Text("为什么要把 UDID 发给开发者", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "调试签名的应用只能装在 Profile 里登记过 UDID 的手机上。ZeehoX 的导航 / 投屏需要受限权限 ACCESS_VIRTUAL_SCREEN，" +
+                        "个人账号生成的调试 Profile 不一定能带上这项权限。把 UDID 发给开发者，开发者登记设备并签好名后，" +
+                        "你下载已签名的包用「直接安装」即可，不需要自己的华为开发者账号。",
+                    style = MaterialTheme.typography.bodySmall,
+                    lineHeight = 18.sp,
+                )
+                Text("不发 UDID 的限制", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                Text(
+                    "• 只能用「签名并安装」自己签名，需要已实名认证的华为开发者账号。\n" +
+                        "• 自己签名时 Profile 里可能没有受限权限：ZeehoX 可能装不上，或装上后导航 / 投屏打不开。\n" +
+                        "• 开发者发布的已签名包装不上（这台手机不在白名单里）。\n" +
+                        "联系开发者：邮件 arterforyou1206@gmail.com，抖音 ID 79107510411，说明要装投屏版还是完整版。",
+                    style = MaterialTheme.typography.bodySmall,
+                    lineHeight = 18.sp,
+                )
+                Text("手动下载与说明文档", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                DOC_LINKS.forEach { (label, url) -> LinkRow(label, url) }
             }
         }
     }
+}
+
+private val DOC_LINKS = listOf(
+    "本工具使用教程（UDID、签名安装、常见问题）" to "https://zeehox.github.io/hdcutils/",
+    "ZeehoX 完整版下载（HAP 资源站）" to HapReleaseSource.DETAIL_URL,
+    "ZeehoX 发布页（投屏版下载、版本说明）" to "https://zeehox.github.io/zeehox-release/",
+    "ZeehoX 投屏安装说明" to "https://zeehox.github.io/zeehox-pages/install.html",
+    "ZeehoX 投屏连接方式与排查" to "https://zeehox.github.io/zeehox-pages/help.html",
+    "ZeehoX 码表主题预览" to "https://zeehox.github.io/zeehox-pages/",
+)
+
+@Composable
+private fun LinkRow(label: String, url: String) {
+    val ctx = LocalContext.current
+    Text(
+        label,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            .padding(vertical = 6.dp),
+    )
 }
 
 @Composable

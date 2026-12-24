@@ -1,8 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "1.4.3",
-  "url": "harmony-hdc-helper-1.4.3.apk",
-  "sha256": "b409cc2d35d577eee66fa1216b0c499b9fd461d1d419aa9199c394f8d69cf5a1",
-  "size": 8810813,
-  "note": "UDID 卡片说明为什么要把 UDID 发给开发者；安装因受限权限失败时提示发送 UDID"
+  "versionCode": 9,
+  "versionName": "1.4.4",
+  "url": "harmony-hdc-helper-1.4.4.apk",
+  "sha256": "2f016a79bd36870f297b3e972b62ff0513e9aac94c64f9a0a853e7619c485da8",
+  "size": 8812469,
+  "note": "使用步骤说明为什么要把 UDID 发给开发者、不发的限制，并附手动下载地址和全部说明文档链接"
 }
